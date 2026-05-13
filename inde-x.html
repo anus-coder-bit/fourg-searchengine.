@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<title>FourG | AI Search</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+
+:root {
+    --f-green: #34a853;
+    --f-dark: #080808;
+    --f-glass: rgba(255,255,255,0.08);
+    --f-glow: 0 0 25px rgba(52,168,83,0.5);
+}
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    background:var(--f-dark);
+    color:white;
+    font-family:Arial, sans-serif;
+    overflow-x:hidden;
+}
+
+/* LOGO */
+.glitch-logo{
+    position:relative;
+    font-size:4rem;
+    font-weight:bold;
+    color:#00ff66;
+    text-align:center;
+    margin-top:30px;
+    letter-spacing:2px;
+    animation:glow 2s infinite alternate;
+}
+
+.glitch-logo::before,
+.glitch-logo::after{
+    content:"FourG";
+    position:absolute;
+    left:50%;
+    top:0;
+    transform:translateX(-50%);
+    width:100%;
+}
+
+.glitch-logo::before{
+    color:#00ffcc;
+    z-index:-1;
+    animation:glitch1 0.4s infinite;
+}
+
+.glitch-logo::after{
+    color:#39ff14;
+    z-index:-2;
+    animation:glitch2 0.4s infinite;
+}
+
+@keyframes glow{
+    from{
+        text-shadow:
+        0 0 5px #00ff6,
+        0 0 10px ,
+        0 0 20px #00ff66;
+    }
+
+    to{
+        text-shadow:
+        0 0 10px #00ff6,
+        0 0 20px ,
+        0 0 40px #00ff6 ;
+    }
+}
+
+@keyframes glitch1{
+    0%{ transform:translateX(-50%) translate(-2px,-2px); }
+    25%{ transform:translateX(-50%) translate(2px,2px); }
+    50%{ transform:translateX(-50%) translate(-1px,1px); }
+    75%{ transform:translateX(-50%) translate(1px,-1px); }
+    100%{ transform:translateX(-50%) translate(0); }
+}
+
+@keyframes glitch2{
+    0%{ transform:translateX(-50%) translate(2px,0); }
+    25%{ transform:translateX(-50%) translate(-2px,2px); }
+    50%{ transform:translateX(-50%) translate(2px,-2px); }
+    75%{ transform:translateX(-50%) translate(-1px,1px); }
+    100%{ transform:translateX(-50%) translate(0); }
+}
+
+/* MAIN */
+.app-container{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    min-height:85vh;
+    padding:20px;
+}
+
+.clock-section{
+    text-align:center;
+    margin-bottom:30px;
+}
+
+#time{
+    font-size:clamp(50px,15vw,90px);
+    font-weight:900;
+    text-shadow:var(--f-glow);
+}
+
+#greeting{
+    color:var(--f-green);
+    letter-spacing:2px;
+}
+
+.search-wrapper{
+    width:100%;
+    max-width:650px;
+    position:relative;
+}
+
+.search-bar{
+    width:100%;
+    padding:18px 110px 18px 25px;
+    background:var(--f-glass);
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:40px;
+    color:white;
+    font-size:16px;
+    outline:none;
+    backdrop-filter:blur(20px);
+}
+
+.search-bar:focus{
+    border-color:var(--f-green);
+    box-shadow:var(--f-glow);
+}
+
+.icon-group{
+    position:absolute;
+    right:20px;
+    top:50%;
+    transform:translateY(-50%);
+    display:flex;
+    gap:15px;
+    font-size:20px;
+}
+
+.icon-group i{
+    cursor:pointer;
+}
+
+#resultsArea{
+    width:100%;
+    max-width:700px;
+    margin-top:40px;
+    display:none;
+}
+
+.res-card{
+    background:var(--f-glass);
+    padding:25px;
+    border-radius:25px;
+    border-left:6px solid var(--f-green);
+}
+
+#camBox{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.95);
+    z-index:9999;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+}
+
+#video{
+    width:100%;
+    max-width:500px;
+    border-radius:20px;
+    border:2px solid var(--f-green);
+}
+
+.cam-controls{
+    margin-top:20px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:center;
+}
+
+.btn{
+    padding:12px 25px;
+    border:none;
+    border-radius:30px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.take-btn{
+    background:white;
+    color:black;
+}
+
+.close-btn{
+    background:#ea4335;
+    color:white;
+}
+
+</style>
+
+</head>
+<body>
+
+<h1 id="logo" class="glitch-logo">FourG</h1>
+
+<div class="app-container" id="mainUI">
+
+<div class="clock-section">
+<div id="time">00:00:00</div>
+<div id="greeting">Loading FourG...</div>
+</div>
+
+<div class="search-wrapper">
+
+<input
+type="text"
+id="queryInput"
+class="search-bar"
+placeholder="Ask FourG..."
+onkeyup="handleKey(event)"
+>
+
+<div class="icon-group">
+<i class="fas fa-microphone" style="color:#ea4335" onclick="runVoice()"></i>
+<i class="fas fa-camera" style="color:#4285f4" onclick="runLens()"></i>
+<i class="fas fa-search" style="color:#34a853" onclick="initSearch()"></i>
+</div>
+
+</div>
+
+<div id="resultsArea">
+<div class="res-card" id="resBody"></div>
+</div>
+
+</div>
+
+<div id="camBox">
+
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas" style="display:none"></canvas>
+
+<div class="cam-controls">
+<button class="btn take-btn" onclick="snap()">TAKE PHOTO</button>
+<button class="btn close-btn" onclick="stopCam()">CLOSE</button>
+</div>
+
+<div id="snapPreview" style="margin-top:20px"></div>
+
+</div>
+
+<script>
+
+// CLOCK
+function tick(){
+
+    const d = new Date();
+
+    let h = d.getHours();
+    let m = d.getMinutes();
+    let s = d.getSeconds();
+
+    document.getElementById('time').innerText =
+    `${h<10?'0'+h:h}:${m<10?'0'+m:m}:${s<10?'0'+s:s}`;
+
+    document.getElementById('greeting').innerText =
+    h < 12 ? 'GOOD MORNING 🌄' :
+    h < 16 ? 'GOOD AFTERNOON ☀️' :
+    'GOOD EVENING 🌙';
+}
+
+setInterval(tick,1000);
+tick();
+
+// VOICE
+function runVoice(){
+
+    const Speech =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+    if(!Speech){
+        alert('Voice search not supported');
+        return;
+    }
+
+    const r = new Speech();
+
+    r.onstart = () => {
+        document.getElementById('queryInput').placeholder = 'Listening...';
+    };
+
+    r.onresult = (e) => {
+
+        document.getElementById('queryInput').value =
+        e.results[0][0].transcript;
+
+        initSearch();
+    };
+
+    r.start();
+}
+
+// CAMERA
+let camStream = null;
+
+async function runLens(){
+
+    try{
+
+        camStream = await navigator.mediaDevices.getUserMedia({
+            video:{ facingMode:'user' }
+        });
+
+        document.getElementById('video').srcObject = camStream;
+        document.getElementById('camBox').style.display = 'flex';
+
+    }catch(e){
+
+        alert('Camera Error');
+    }
+}
+
+function snap(){
+
+    const v = document.getElementById('video');
+    const c = document.getElementById('canvas');
+
+    c.width = v.videoWidth;
+    c.height = v.videoHeight;
+
+    c.getContext('2d').drawImage(v,0,0);
+
+    const img = c.toDataURL('image/png');
+
+    document.getElementById('snapPreview').innerHTML = `
+
+    <img
+    src="${img}"
+    style="width:150px;border-radius:10px;border:2px solid #34a853">
+
+    <br><br>
+
+    <a
+    href="${img}"
+    download="FourG_Capture.png"
+    style="color:#34a853;text-decoration:none;font-weight:bold">
+    DOWNLOAD
+    </a>
+    `;
+}
+
+function stopCam(){
+
+    if(camStream){
+        camStream.getTracks().forEach(t => t.stop());
+    }
+
+    document.getElementById('camBox').style.display = 'none';
+}
+
+// KEY ENTER
+function handleKey(e){
+    if(e.key === 'Enter'){
+        initSearch();
+    }
+}
+
+// SPEAK
+function speakText(text){
+
+    window.speechSynthesis.cancel();
+
+    const speech =
+    new SpeechSynthesisUtterance();
+
+    speech.text = text;
+    speech.lang = 'en-US';
+    speech.volume = 1;
+    speech.rate = 1;
+    speech.pitch = 1;
+
+    setTimeout(() => {
+        window.speechSynthesis.speak(speech);
+    },200);
+}
+
+// SEARCH
+function initSearch(){
+
+    const q =
+    document.getElementById('queryInput')
+    .value
+    .toLowerCase()
+    .trim();
+
+    if(!q) return;
+
+    document.getElementById('resultsArea').style.display = 'block';
+
+    let data = {
+
+        title:`'${q}' - FourG Results`,
+
+        desc:`Showing results for ${q}`,
+
+        wiki:`https://en.wikipedia.org/wiki/${q}`
+    };
+
+    // AI RESPONSES
+
+    if(q === 'hi' || q === 'hello' || q === 'hy'){
+
+        data.desc = 'Hello 👋 How can I help you?';
+        speakText(data.desc);
+    }
+
+    else if(q === 'how are you'){
+
+        data.desc = 'I am fine 😊';
+        speakText(data.desc);
+    }
+
+    else if(
+        q === 'who made you' ||
+        q === 'who created you'
+    ){
+
+        data.desc = 'Anshad created me 😎';
+        speakText(data.desc);
+    }
+
+    else if(q.includes('pappaji')){
+
+        data.title = 'Pappaji';
+        data.desc = 'Master developer of FourG';
+    }
+
+    document.getElementById('resBody').innerHTML = `
+
+    <h2 style="color:#34a853">
+    ${data.title}
+    </h2>
+
+    <p style="color:#ccc">
+    ${data.desc}
+    </p>
+
+    <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap">
+
+    <a
+    href="${data.wiki}"
+    target="_blank"
+    style="background:white;color:black;padding:10px 15px;border-radius:20px;text-decoration:none;font-weight:bold">
+    Wikipedia
+    </a>
+
+    <a
+    href="https://google.com/search?q=${q}"
+    target="_blank"
+    style="background:#34a853;color:white;padding:10px 15px;border-radius:20px;text-decoration:none;font-weight:bold">
+    Google
+    </a>
+
+    </div>
+    `;
+}
+
+</script>
+
+</body>
+</html>
